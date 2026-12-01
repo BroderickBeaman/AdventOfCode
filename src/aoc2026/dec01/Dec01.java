@@ -25,8 +25,8 @@ public class Dec01 extends AOCParent {
 
     /**
      * Same algorithm for both parts, all that differs is the sort order
-     * @param entryComparator
-     * @return
+     * @param entryComparator how to compare entries
+     * @return the top or bottom 3 keys multiplied together
      */
     private long solution(Comparator<Map.Entry<Long, Long>> entryComparator) {
         Map<Long, Long> crateIdCount = new HashMap<>();
