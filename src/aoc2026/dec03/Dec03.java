@@ -29,10 +29,7 @@ public class Dec03 extends AOCParent {
                 int newRow = treeLocation.row() + i;
                 int newCol = treeLocation.col() + i;
 
-                if (grid.get(currentRow, newCol)
-                    && grid.get(newRow, currentCol)
-                    && grid.get(newRow, newCol)
-                ) {
+                if (isSquarePt1(currentRow, currentCol, newRow, newCol)) {
                     squareCount++;
                 }
             }
@@ -43,6 +40,50 @@ public class Dec03 extends AOCParent {
 
     @Override
     public void part2() {
+        final int rows = grid.rows(); final int cols = grid.cols();
+        final List<Coordinate> treeLocations = grid.findValues(true);
 
+        long squareCount = 0;
+
+        for (Coordinate topLeft : treeLocations) {
+            for (int size = 1; size < rows; size++) {
+                for (int rotation = 0; rotation < size; rotation++) {
+                    Coordinate topRight = topLeft.addCol(size - rotation).addRow(rotation);
+                    Coordinate bottomRight = topRight.addRow(size - rotation).addCol(-rotation);
+                    Coordinate bottomLeft = topLeft.addRow(size - rotation).addCol(-rotation);
+                    if (isSquarePt2(topRight, bottomRight, bottomLeft)) {
+                        squareCount++;
+                    }
+                }
+            }
+        }
+
+        printSolution(squareCount);
+    }
+
+    private boolean isSquarePt1(
+            int currentRow,
+            int currentCol,
+            int newRow,
+            int newCol
+    ) {
+        return grid.isInBounds(currentRow, newCol) &&
+                grid.get(currentRow, newCol) &&
+                grid.isInBounds(newRow, currentCol) &&
+                grid.get(newRow, currentCol) &&
+                grid.isInBounds(newRow, newCol) &&
+                grid.get(newRow, newCol);
+    }
+
+    private boolean isSquarePt2(
+            Coordinate topRight,
+            Coordinate bottomRight,
+            Coordinate bottomLeft) {
+        return grid.isInBounds(topRight) &&
+                grid.get(topRight) &&
+                grid.isInBounds(bottomRight) &&
+                grid.get(bottomRight) &&
+                grid.isInBounds(bottomLeft) &&
+                grid.get(bottomLeft);
     }
 }
