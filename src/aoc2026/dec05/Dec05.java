@@ -18,17 +18,20 @@ public class Dec05 extends AOCParent {
     @Override
     public void part1() {
         Set<Long> uniqueValues = new HashSet<>();
-        pressButtons(0, 3, 0, uniqueValues);
+        pressButtonsP1(0, 3, 0, uniqueValues);
         long solution = uniqueValues.stream().mapToLong(Long::longValue).sum();
         printSolution(solution);
     }
 
     @Override
     public void part2() {
-
+        Set<Long> uniqueValues = new HashSet<>();
+        pressButtonsP2(0, uniqueValues);
+        long solution = uniqueValues.stream().mapToLong(Long::longValue).sum();
+        printSolution(solution);
     }
 
-    private void pressButtons(int depth, int targetDepth, long currentValue, Set<Long> uniqueValues) {
+    private void pressButtonsP1(int depth, int targetDepth, long currentValue, Set<Long> uniqueValues) {
         if (depth == targetDepth) {
             uniqueValues.add(currentValue);
             return;
@@ -36,7 +39,21 @@ public class Dec05 extends AOCParent {
 
         for (Button button : buttons) {
             long nextValue = button.press(currentValue);
-            pressButtons(depth + 1, targetDepth, nextValue, uniqueValues);
+            pressButtonsP1(depth + 1, targetDepth, nextValue, uniqueValues);
+        }
+    }
+
+    private void pressButtonsP2(long currentValue, Set<Long> uniqueValues) {
+        if (uniqueValues.contains(currentValue)) {
+            return;
+        }
+        uniqueValues.add(currentValue);
+        for (Button button : buttons) {
+            long nextValue = button.press(currentValue);
+            if (nextValue > 9999) {
+                continue;
+            }
+            pressButtonsP2(nextValue, uniqueValues);
         }
     }
 }
