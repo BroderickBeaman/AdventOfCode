@@ -266,6 +266,62 @@ public class Grid<T> {
         applyToLocation(function, new Coordinate(row, col));
     }
 
+    /**
+     * Returns a new grid equivalent to rotating the current square Grid 90 degrees clockwise
+     * @return A new grid equivalent to rotating the current square Grid 90 degrees clockwise
+     */
+    public Grid<T> rotateClockwise() {
+        if (!Objects.equals(this.rows(), this.cols())) {
+            throw new RuntimeException("Can only rotate square Grids");
+        }
+
+        Class<?> componentType = grid.getClass().getComponentType().getComponentType();
+
+        // Create a new 2D array of type T with swapped dimensions
+        T[][] rotated = (T[][]) Array.newInstance(componentType, this.cols(), this.rows());
+
+        for (int r = 0; r < this.rows(); r++) {
+            for (int c = 0; c < this.cols(); c++) {
+                rotated[c][this.rows() - 1 - r] = grid[r][c];
+            }
+        }
+
+        return new Grid<>(rotated);
+    }
+
+    /**
+     * Mirrors a grid across a vertical axis and returns it as a new Grid
+     * @return A new grid representing the mirrored original grid.
+     */
+    public Grid<T> mirror() {
+        // Extract the underlying runtime element type T
+        Class<?> componentType = grid.getClass().getComponentType().getComponentType();
+
+        // Create a new 2D array with the SAME dimensions
+        T[][] mirrored = (T[][]) Array.newInstance(componentType, this.rows(), this.cols());
+
+        for (int r = 0; r < this.rows(); r++) {
+            for (int c = 0; c < this.cols(); c++) {
+                mirrored[r][this.cols() - 1 - c] = grid[r][c];
+            }
+        }
+
+        return new Grid<>(mirrored);
+    }
+
+    /**
+     * Returns a coordinate representing a vector pointing from the first value to the second value.
+     * @param first
+     * @param second
+     * @return A coordinate representing a vector pointing from the first value to the second value.
+     */
+    public Coordinate distanceBetweenValues(T first, T second) {
+        Coordinate firstLocation = findValue(first);
+        Coordinate secondLocation = findValue(second);
+
+        return secondLocation.orthogonalDistance(firstLocation);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
