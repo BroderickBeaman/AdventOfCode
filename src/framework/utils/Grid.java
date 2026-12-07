@@ -277,7 +277,6 @@ public class Grid<T> {
 
         Class<?> componentType = grid.getClass().getComponentType().getComponentType();
 
-        // Create a new 2D array of type T with swapped dimensions
         T[][] rotated = (T[][]) Array.newInstance(componentType, this.cols(), this.rows());
 
         for (int r = 0; r < this.rows(); r++) {
@@ -294,10 +293,8 @@ public class Grid<T> {
      * @return A new grid representing the mirrored original grid.
      */
     public Grid<T> mirror() {
-        // Extract the underlying runtime element type T
         Class<?> componentType = grid.getClass().getComponentType().getComponentType();
 
-        // Create a new 2D array with the SAME dimensions
         T[][] mirrored = (T[][]) Array.newInstance(componentType, this.rows(), this.cols());
 
         for (int r = 0; r < this.rows(); r++) {

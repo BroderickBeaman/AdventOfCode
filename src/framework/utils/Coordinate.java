@@ -105,6 +105,15 @@ public record Coordinate(Integer row, Integer col) {
         return new Coordinate(row(), col() + col);
     }
 
+    /**
+     * Reverses the direction of a Coordinate representing a vector
+     * i.e. (4, -2) becomes (-4, 2)
+     * @return The reversed Coordinate
+     */
+    public Coordinate reverse() {
+        return new Coordinate(this.row() * -1, this.col() * -1);
+    }
+
     @Override
     public String toString() {
         return "Row: " + row + " Col: " + col;
