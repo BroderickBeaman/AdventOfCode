@@ -1,5 +1,6 @@
 package aoc2026.dec07;
 
+import com.microsoft.z3.*;
 import framework.AOCParent;
 import framework.utils.Coordinate;
 
@@ -21,108 +22,97 @@ public class Dec07 extends AOCParent {
         printSolution(hintMap.get("SHOVEL").solve(hintMap));
     }
 
+    /**
+     * Z3 Solve :(
+     */
     @Override
     public void part2() {
-        Map<String, Coordinate> computedValues = new HashMap<>();
-        Queue<Hint> solveQueue = new ArrayDeque<>();
-        for (Hint hint : hints) {
-            solveQueue.offer(hint);
-        }
+        HashMap<String, String> config = new HashMap<>();
+        config.put("model", "true");
 
-        final String SOLVE_FOR = "X";
+        try (Context ctx = new Context(config)) {
+            RealExpr solutionRow = ctx.mkRealConst("XRow");
+            RealExpr solutionCol = ctx.mkRealConst("XCol");
+            Solver solver = ctx.mkSolver();
+            for (Hint hint : hints) {
+                String key = hint.getKey();
+                RealExpr rowExpr = ctx.mkRealConst(key + "Row");
+                RealExpr colExpr = ctx.mkRealConst(key + "Col");
 
-        while (!computedValues.containsKey(SOLVE_FOR)) {
-            Hint hint = solveQueue.poll();
-
-            if (hint instanceof LocationHint locationHint) {
-                computedValues.computeIfAbsent(locationHint.getKey(), k -> locationHint.getLocation());
-                continue;
-            }
-
-            if (hint instanceof OffsetHint offsetHint) {
-                String key = offsetHint.getKey();
-                String other = offsetHint.getOther();
-                if (computedValues.containsKey(key) && computedValues.containsKey(other)) {
-                    // Nothing more to gain from this hint
-                    continue;
-                }
-
-                // We contain the value for other but not the key. Solve as normal and then remove from queue.
-                // If we contain the value for key but not for other, we should still be able to solve for other.
-                // Else we requeue as we can't solve currently
-                if (computedValues.containsKey(other) && !computedValues.containsKey(key)) {
+                if (hint instanceof LocationHint locationHint) {
+                    solver.add(ctx.mkEq(
+                            rowExpr,
+                            ctx.mkReal(locationHint.getLocation().row())
+                    ));
+                    solver.add(ctx.mkEq(
+                            colExpr,
+                            ctx.mkReal(locationHint.getLocation().col())
+                    ));
+                } else if (hint instanceof OffsetHint offsetHint) {
+                    RealExpr otherRowExpr = ctx.mkRealConst(offsetHint.getOther() + "Row");
+                    RealExpr otherColExpr = ctx.mkRealConst(offsetHint.getOther() + "Col");
                     Coordinate offset = offsetHint.getOffset();
-                    Coordinate otherLocation = computedValues.get(other);
-                    Coordinate thisLocation = otherLocation.addCoordinate(offset);
-                    computedValues.put(key, thisLocation);
-                    continue;
-                } else if (!computedValues.containsKey(other) && computedValues.containsKey(key)) {
-                    Coordinate offset = offsetHint.getOffset().reverse();
-                    Coordinate otherLocation = computedValues.get(key).addCoordinate(offset);
-                    computedValues.put(other, otherLocation);
-                    continue;
-                } else {
-                    solveQueue.offer(offsetHint);
-                    continue;
+                    solver.add(
+                            ctx.mkEq(
+                                    rowExpr,
+                                    ctx.mkAdd(
+                                            otherRowExpr,
+                                            ctx.mkReal(offset.row())
+                                    )
+                            )
+                    );
+                    solver.add(
+                            ctx.mkEq(
+                                    colExpr,
+                                    ctx.mkAdd(
+                                            otherColExpr,
+                                            ctx.mkReal(offset.col())
+                                    )
+                            )
+                    );
+                } else if (hint instanceof BetweenHint betweenHint) {
+                    RealExpr leftRowExpr = ctx.mkRealConst(betweenHint.getLeft() + "Row");
+                    RealExpr leftColExpr = ctx.mkRealConst(betweenHint.getLeft() + "Col");
+                    RealExpr rightRowExpr = ctx.mkRealConst(betweenHint.getRight() + "Row");
+                    RealExpr rightColExpr = ctx.mkRealConst(betweenHint.getRight() + "Col");
+                    solver.add(ctx.mkEq(
+                            leftRowExpr,
+                            ctx.mkSub(
+                                    ctx.mkMul(
+                                            ctx.mkReal(2),
+                                            rowExpr
+                                    ),
+                                    rightRowExpr
+                            )
+                    ));
+                    solver.add(ctx.mkEq(
+                            leftColExpr,
+                            ctx.mkSub(
+                                    ctx.mkMul(
+                                            ctx.mkReal(2),
+                                            colExpr
+                                    ),
+                                    rightColExpr
+                            )
+                    ));
                 }
             }
 
-            if (hint instanceof BetweenHint betweenHint) {
-                String key = betweenHint.getKey();
-                String left = betweenHint.getLeft();
-                String right = betweenHint.getRight();
-                if (computedValues.containsKey(key)
-                        && computedValues.containsKey(left)
-                        && computedValues.containsKey(right))
-                {
-                    // Nothing left to gain from this hint
-                    continue;
-                }
-
-                // If we have left and right but not other, solve as normal
-                // If we have key and left, solve for right
-                // If we have key and right, solve for left
-                // Else, not enough information yet, requeue the hint
-                if (computedValues.containsKey(left)
-                        && computedValues.containsKey(right)
-                        && !computedValues.containsKey(key))
-                {
-                    Coordinate leftLocation = computedValues.get(left);
-                    Coordinate rightLocation = computedValues.get(right);
-                    Coordinate thisLocation = new Coordinate(
-                            (leftLocation.row() + rightLocation.row()) / 2,
-                            (leftLocation.col() + rightLocation.col()) / 2
-                    );
-                    computedValues.put(key, thisLocation);
-                } else if (computedValues.containsKey(key)
-                        && computedValues.containsKey(left)
-                        && !computedValues.containsKey(right))
-                {
-                    Coordinate keyLocation = computedValues.get(key);
-                    Coordinate leftLocation = computedValues.get(left);
-                    Coordinate rightLocation = new Coordinate(
-                            (2 * keyLocation.row()) - leftLocation.row(),
-                            (2 * keyLocation.col()) - leftLocation.col()
-                    );
-                    computedValues.put(right, rightLocation);
-
-                } else if (computedValues.containsKey(key)
-                        && computedValues.containsKey(right)
-                        && !computedValues.containsKey(left))
-                {
-                    Coordinate keyLocation = computedValues.get(key);
-                    Coordinate rightLocation = computedValues.get(right);
-                    Coordinate leftLocation = new Coordinate(
-                            (2 * keyLocation.row()) - rightLocation.row(),
-                            (2 * keyLocation.col()) - rightLocation.col()
-                    );
-                    computedValues.put(left, leftLocation);
-                } else {
-                    solveQueue.offer(betweenHint);
-                }
+            if (solver.check() == Status.SATISFIABLE) {
+                Model model = solver.getModel();
+                Expr<?> valRow = model.evaluate(solutionRow, false);
+                Expr<?> valCol = model.evaluate(solutionCol, false);
+                printSolution(valRow + "," + valCol);
+                BoolExpr blockCurrentSolution = ctx.mkNot(
+                        ctx.mkAnd(
+                                ctx.mkEq(solutionRow, valRow),
+                                ctx.mkEq(solutionCol, valCol)
+                        )
+                );
+                solver.add(blockCurrentSolution);
+            } else {
+                throw new RuntimeException("No Solution");
             }
         }
-
-        printSolution(computedValues.get(SOLVE_FOR));
     }
 }
