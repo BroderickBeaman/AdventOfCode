@@ -31,6 +31,15 @@ public enum Direction {
         };
     }
 
+    public Direction opposite() {
+        return switch (this) {
+            case N -> S;
+            case E -> W;
+            case S -> N;
+            case W -> E;
+        };
+    }
+
     public Coordinate toCoordinate() {
         return new Coordinate(row, col);
     }
