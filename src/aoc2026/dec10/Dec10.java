@@ -33,8 +33,8 @@ public class Dec10 extends AOCParent {
     }
 
     private long solvePathForRobotP1(Grid<Path> path, Coordinate robotLocation) {
-        RobotStateP1 current = new RobotStateP1(robotLocation, 0);
-        Queue<RobotStateP1> queue = new ArrayDeque<>();
+        RobotState current = new RobotState(robotLocation, 0);
+        Queue<RobotState> queue = new ArrayDeque<>();
         queue.offer(current);
         Set<Coordinate> seen = new HashSet<>();
         seen.add(robotLocation);
@@ -46,7 +46,7 @@ public class Dec10 extends AOCParent {
             for (Coordinate other : current.location().orthogonal()) {
                 if (path.isInBounds(other) && !path.get(other).equals(Path.CRYSTAL) && !seen.contains(other)) {
                     seen.add(other);
-                    queue.offer(new RobotStateP1(other, current.steps() + 1));
+                    queue.offer(new RobotState(other, current.steps() + 1));
                 }
             }
         }
@@ -55,19 +55,22 @@ public class Dec10 extends AOCParent {
 
     private long solvePathP2(Grid<Path> path) {
         List<Coordinate> robotLocations = path.findValues(Path.ROBOT);
-        RobotStateP2 current = new RobotStateP2(robotLocations, 0);
-        Queue<RobotStateP2> queue = new ArrayDeque<>();
-        queue.offer(current);
-        Set<List<Coordinate>> seen = new HashSet<>();
-        seen.add(robotLocations);
-        while (!queue.isEmpty()) {
-            current = queue.poll();
-            if (current.locations().stream().allMatch(location -> path.get(location).equals(Path.SHELTER))) {
-                return current.steps();
+        final Grid<Long> heuristicMap = populateHeuristicMap(path);
+        PriorityQueue<HeuristicGuess> minHeap = new PriorityQueue<>();
+        long heuristicScore = heuristicScore(heuristicMap, robotLocations, 0);
+        HeuristicGuess guess = new HeuristicGuess(robotLocations, 0, heuristicScore);
+        minHeap.add(guess);
+        Map<List<Coordinate>, Long> seen = new HashMap<>();
+        seen.put(robotLocations, 0L);
+        while (!minHeap.isEmpty()) {
+            guess = minHeap.poll();
+            if (guess.robots().stream().allMatch(location -> path.get(location).equals(Path.SHELTER))) {
+                return guess.steps();
             }
-            for (List<Coordinate> newState : validNewRobotLocations(path, current.locations(), seen)) {
-                seen.add(newState);
-                queue.offer(new RobotStateP2(newState, current.steps() + 1));
+            for (List<Coordinate> newState : validNewRobotLocations(path, guess.robots(), seen, guess.steps() + 1)) {
+                seen.put(newState, guess.steps() + 1);
+                heuristicScore = heuristicScore(heuristicMap, newState, guess.steps() + 1);
+                minHeap.add(new HeuristicGuess(newState, guess.steps() + 1,  heuristicScore));
             }
         }
         throw new IllegalStateException("Solution Not Found");
@@ -76,7 +79,8 @@ public class Dec10 extends AOCParent {
     private List<List<Coordinate>> validNewRobotLocations(
             Grid<Path> path,
             List<Coordinate> robots,
-            Set<List<Coordinate>> statesSeen
+            Map<List<Coordinate>, Long> statesSeen,
+            Long steps
     ) {
         List<List<Coordinate>> newValidStates = new ArrayList<>();
         for (Direction direction : Direction.values()) {
@@ -89,36 +93,37 @@ public class Dec10 extends AOCParent {
                     newRobotLocations.add(currentLocation);
                 }
             }
-            if (!statesSeen.contains(newRobotLocations)) {
+            if (!statesSeen.containsKey(newRobotLocations) || statesSeen.get(newRobotLocations) > steps) {
                 newValidStates.add(newRobotLocations);
             }
         }
         return newValidStates;
     }
+
+    private Grid<Long> populateHeuristicMap(Grid<Path> path) {
+        Grid<Long> heuristicMap = new Grid<>(Long.class, path.rows(), path.cols());
+        List<Coordinate> shelters = path.findValues(Path.SHELTER);
+        for (Coordinate shelter : shelters) {
+            Queue<RobotState> queue = new ArrayDeque<>();
+            Set<Coordinate> seen = new HashSet<>();
+            queue.offer(new RobotState(shelter, 0L));
+            seen.add(shelter);
+            while (!queue.isEmpty()) {
+                RobotState current = queue.poll();
+                heuristicMap.set(current.steps(), current.location());
+                for (Coordinate adjacent : current.location().orthogonal()) {
+                    if (path.isInBounds(adjacent) && !path.get(adjacent).equals(Path.CRYSTAL) && !seen.contains(adjacent)) {
+                        seen.add(adjacent);
+                        queue.offer(new RobotState(adjacent, current.steps() + 1));
+                    }
+                }
+            }
+        }
+        return heuristicMap;
+    }
+
+    private long heuristicScore(Grid<Long> heuristicMap, List<Coordinate> robots, long steps) {
+        long furthestRobotDistance = robots.stream().mapToLong(heuristicMap::get).max().getAsLong();
+        return furthestRobotDistance + steps;
+    }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
