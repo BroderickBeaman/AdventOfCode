@@ -30,12 +30,12 @@ public class Dec11 extends AOCParent {
         ranges.add(new Range(id, id));
         for (int i = operations.size() - 1; i >= 0; i--) {
             Operation operation = operations.get(i);
-            List<Range> tempRanges = new ArrayList<>(ranges);
-            for (Range range : tempRanges) {
+            List<Range> newRanges = new ArrayList<>();
+            for (Range range : ranges) {
                 List<Range> resultingRanges = operation.undo(range);
-                ranges.addAll(resultingRanges);
+                newRanges.addAll(resultingRanges);
             }
-            ranges = Range.merge(ranges);
+            ranges = Range.merge(newRanges);
         }
         long solution = ranges.stream().mapToLong(Range::size).sum();
         printSolution(solution);

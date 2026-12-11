@@ -25,37 +25,63 @@ public abstract class Operation {
         return acc;
     }
 
-    public List<Range> undo(Range range) {
-        Range newRange = Range.fromEnds(undoOperation.apply(range.start()), undoOperation.apply(range.end()));
+    public List<Range> undo(Range original) {
         List<Range> newRanges = new ArrayList<>();
+        Range initialUndone = Range.fromEnds(undoOperation.apply(original.start()), undoOperation.apply(original.end()));
 
         // reverse operation always happens if there's no predicate
         if (predicate == null) {
-            newRanges.add(newRange);
+            newRanges.add(initialUndone);
             return newRanges;
         }
 
-        // If there's a predicate, there's always a chance that it didn't happen
-        newRanges.add(range);
-
-        // New range entirely passes the predicate
-        if (predicate.test(newRange.start()) && predicate.test(newRange.end())) {
-            newRanges.add(newRange);
-            return newRanges;
+        Range nothingHappened = subrangeNotMeetingPredicate(original);
+        if (nothingHappened != null) {
+            newRanges.add(nothingHappened);
         }
 
-        // New range falls entirely outside the predicate gate
-        if (!predicate.test(newRange.start()) && !predicate.test(newRange.end())) {
-            return newRanges;
-        }
-
-        if (predicate.test(newRange.start())) {
-            newRanges.add(new Range(newRange.start(), predicateOperand - 1));
-        } else {
-            newRanges.add(new Range(predicateOperand + 1, newRange.end()));
+        Range somethingHappened = subrangeMeetingPredicate(initialUndone);
+        if (somethingHappened != null) {
+            newRanges.add(somethingHappened);
         }
 
         return newRanges;
+    }
+
+    private Range subrangeMeetingPredicate(Range range) {
+        // If both ends satisfy predicate, return the whole thing
+        if (predicate.test(range.start()) && predicate.test(range.end())) {
+            return range;
+        }
+
+        // If neither end satisfies predicate, return null
+        if (!predicate.test(range.start()) && !predicate.test(range.end())) {
+            return null;
+        }
+
+        if (predicate.test(range.start())) {
+            return new Range(range.start(), predicateOperand - 1);
+        } else {
+            return new Range(predicateOperand + 1, range.end());
+        }
+    }
+
+    private Range subrangeNotMeetingPredicate(Range range) {
+        // If neither end satisfies predicate, return whole range
+        if (!predicate.test(range.start()) && !predicate.test(range.end())) {
+            return range;
+        }
+
+        // If both ends satisfy predicate, return null
+        if (predicate.test(range.start()) && predicate.test(range.end())) {
+            return null;
+        }
+
+        if (predicate.test(range.start())) {
+            return new Range(predicateOperand, range.end());
+        } else {
+            return new Range(range.start(), predicateOperand);
+        }
     }
 
 }
