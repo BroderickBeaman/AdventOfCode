@@ -11,16 +11,19 @@ public class InputLoader extends InputLoaderParent {
             boolean containsPredicate = line.contains("if");
             String[] parts = line.split(" ");
             Predicate<Long> predicate = null;
+            Long predicateOperand;
             if (containsPredicate) {
                 boolean greaterThan = parts[7].equals(">");
-                long predicateOperand = Long.parseLong(parts[8]);
+                predicateOperand = Long.parseLong(parts[8]);
                 predicate = greaterThan ? acc -> acc > predicateOperand : acc -> acc < predicateOperand;
+            } else {
+                predicateOperand = null;
             }
 
             if (parts[3].equals("+")) {
-                return new AddOperation(Long.parseLong(parts[4]), predicate);
+                return new AddOperation(Long.parseLong(parts[4]), predicate, predicateOperand);
             }
-            return new SubtractOperation(Long.parseLong(parts[2]), predicate);
+            return new SubtractOperation(Long.parseLong(parts[2]), predicate, predicateOperand);
         }).toList();
     }
 }
