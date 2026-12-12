@@ -218,6 +218,20 @@ public class Grid<T> {
     }
 
     /**
+     * Constructs a Set containing all unique values contained within the Grid
+     * @return The Set of unique values in the Grid
+     */
+    public Set<T> uniqueValues() {
+        Set<T> uniqueValues = new HashSet<>();
+        for (int row = 0; row < rows(); row++) {
+            for (int col = 0; col < cols(); col++) {
+                uniqueValues.add(get(row, col));
+            }
+        }
+        return uniqueValues;
+    }
+
+    /**
      * Finds any location where a specified criteria is matched
      * @param criteria The criteria to evaluate
      * @return The location (if any) matching the criteria
